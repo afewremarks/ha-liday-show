@@ -1,8 +1,8 @@
-name: HA-liday Show
-version: "0.2.532"
+name: HA-liday Show (Mark)
+version: "0.2.533"
 slug: haliday_show
 description: Music-synchronised light shows for WLED, pixel controllers, Govee, Twinkly and Home Assistant lights (formerly Govee Light Show).
-url: https://github.com/gdeboos/ha-liday-show
+url: https://github.com/afewremarks/ha-liday-show
 arch:
   - aarch64
   - amd64
@@ -17,7 +17,7 @@ ingress: true
 # 0: the Supervisor picks a free port (8099 clashed with other host-network apps, #563).
 ingress_port: 0
 panel_icon: mdi:string-lights
-panel_title: HA-liday Show
+panel_title: HA-liday Show (Mark)
 homeassistant_api: true
 # Automations can send commands with the hassio.app_stdin action (hassio.addon_stdin on older HA).
 stdin: true

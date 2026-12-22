@@ -27,6 +27,10 @@ KEEPALIVE_S = 0.1
 # A light that loses power mid-show picks realtime up again when the next show starts.
 STARTUP_S = 5
 STARTUP_REENABLE_S = 0.5
+# But a light that drops out of realtime later (a Wi-Fi reconnect overnight) goes back to its own
+# effect, lit, and nothing brought it back: an all-off scene left lights on until morning. While a
+# light is meant to be dark, razer-on is repeated this often; a blink can't be seen while it's black.
+DARK_REENABLE_S = 30
 MAX_FPS = 40
 WHOLE_FPS = 10  # colorwc fades each change, so faster than this just blurs
 # The output loop only looks every 4-5 ms, so a frame due 25 ms after the last one went out ~27 ms
@@ -102,6 +106,11 @@ class OutputDevice:
             self.last_enable = now
             self.last_sent = 0.0  # repaint straight after, in case realtime-on reset the light
         frame = self.pending if self.pending is not None else self.last_frame
+        if (self.realtime and not starting and frame is not None and not any(frame)
+                and now - self.last_enable > DARK_REENABLE_S):
+            self._send(razer_msg(razer_enable(True)))
+            self.last_enable = now
+            self.last_sent = 0.0  # black again straight after
         if frame is None or now - self.last_sent < self.min_interval - RATE_SLACK_S:
             return  # rate limited; latest pending frame wins
         if frame != self.last_frame or now - self.last_sent > self.keepalive:
@@ -166,6 +175,11 @@ class DdpDevice(OutputDevice):
         if not self.enabled:
             return
         frame = self.pending if self.pending is not None else self.last_frame
+        if (self.realtime and not starting and frame is not None and not any(frame)
+                and now - self.last_enable > DARK_REENABLE_S):
+            self._send(razer_msg(razer_enable(True)))
+            self.last_enable = now
+            self.last_sent = 0.0  # black again straight after
         if frame is None or now - self.last_sent < self.min_interval - RATE_SLACK_S:
             return  # rate limited; latest pending frame wins
         if frame != self.last_frame or now - self.last_sent > self.keepalive:
@@ -230,6 +244,11 @@ class E131Device(DdpDevice):
         if not self.enabled:
             return
         frame = self.pending if self.pending is not None else self.last_frame
+        if (self.realtime and not starting and frame is not None and not any(frame)
+                and now - self.last_enable > DARK_REENABLE_S):
+            self._send(razer_msg(razer_enable(True)))
+            self.last_enable = now
+            self.last_sent = 0.0  # black again straight after
         if frame is None or now - self.last_sent < self.min_interval - RATE_SLACK_S:
             return  # rate limited; latest pending frame wins
         if frame != self.last_frame or now - self.last_sent > self.keepalive:

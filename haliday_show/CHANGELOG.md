@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.533
+
+- **Fixed: Govee lights could come back on overnight during an all-off scene.** If a light dropped
+  off the Wi-Fi for a moment while it was meant to be dark, it went back to its own Govee-app effect
+  and stayed lit until the next evening. Now it's put back in step every 30 seconds while it's dark.
+
 ## 0.2.532
 
 - **Fixed: on iPhones and iPads, Listen on the visitors' page kept stopping and starting.** The music

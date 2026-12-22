@@ -66,9 +66,10 @@ def test_idle_light_is_kept_in_realtime_mode():
             sent_at.append(now)
     gaps = [b - a for a, b in zip([t0] + sent_at, sent_at + [t0 + 300])]
     assert max(gaps) < 30
-    # Razer-on only during start-up: repeating it later makes some lights blink.
+    # Razer-on during start-up, then (this light being dark) only every DARK_REENABLE_S: repeating it
+    # on a lit light makes some lights blink.
     enables = [p for p in razer_packets(sock) if p[3] == 0xB1]
-    assert len(enables) <= output.STARTUP_S / output.STARTUP_REENABLE_S + 2
+    assert len(enables) <= output.STARTUP_S / output.STARTUP_REENABLE_S + 2 + 300 / output.DARK_REENABLE_S
 
 
 def test_razer_on_is_repeated_while_the_light_starts_up():
@@ -188,3 +189,24 @@ def test_40fps_frames_all_go_out_when_ticks_are_coarse():
         now += tick
     seen = [(p[10], p[11]) for p in sock.sent]
     assert len(dict.fromkeys(seen)) == frames
+
+
+def test_dark_light_is_put_back_into_realtime_now_and_then():
+    # A light that drops out of realtime overnight shows its own effect; while it's meant to be dark,
+    # razer-on is repeated so it comes back. A lit light isn't, as some blink at each razer-on.
+    sock = FakeSock()
+    dev = output.OutputDevice("10.0.0.5", 2, sock)
+    dev.enable()
+    t = dev.enabled_at
+    enables = lambda: len([p for p in razer_packets(sock) if p[3] == 0xB1])
+    dev.update(bytes(6))  # black
+    dev.tick(t + output.STARTUP_S + 1)
+    before = enables()
+    dev.tick(t + output.STARTUP_S + 2)
+    assert enables() == before  # not yet
+    dev.tick(t + output.STARTUP_S + output.DARK_REENABLE_S + 1)
+    assert enables() == before + 1
+    assert razer_packets(sock)[-1][3] == 0xB0  # and black goes out straight after
+    dev.update(b"\xff\x00\x00\x00\x00\x00")  # lit
+    dev.tick(t + output.STARTUP_S + 3 * output.DARK_REENABLE_S)
+    assert enables() == before + 1
